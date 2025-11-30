@@ -6,6 +6,14 @@ CurrentSensor::CurrentSensor(int pin, EventHandler* eventHandler)
 }
 
 void CurrentSensor::begin() {
+#if defined(ESP32)
+    analogReadResolution(12);              // 12 bits -> 0-4095
+    #if defined(ADC_ATTEN_DB_11)
+    analogSetPinAttenuation(pin, ADC_ATTEN_DB_11); // Lecturas estables hasta ~3.3 V en ADC1
+    #elif defined(ADC_11db)
+    analogSetPinAttenuation(pin, ADC_11db);
+    #endif
+#endif
     acs.autoMidPoint();
 }
 
