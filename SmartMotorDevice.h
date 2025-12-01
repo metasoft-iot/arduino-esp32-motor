@@ -5,6 +5,7 @@
 #include "Lm35Sensor.h"
 #include "CurrentSensor.h"
 #include "Led.h"
+#include "EdgeServiceClient.h"
 
 class SmartMotorDevice : public Device {
 private:
@@ -13,6 +14,8 @@ private:
     Led led;
     Led currentLed;
     unsigned long lastRead;
+    unsigned long lastSend;
+    EdgeServiceClient edgeClient;
 
 public:
     // Constants for pins
@@ -23,6 +26,7 @@ public:
     static constexpr float TEMP_THRESHOLD = 25.0f;
     static constexpr float CURRENT_THRESHOLD_A = 1.0f; // 1 A
     static const unsigned long READ_INTERVAL = 2000;  // ms
+    static const unsigned long SEND_INTERVAL = 10000; // ms
 
     SmartMotorDevice();
 

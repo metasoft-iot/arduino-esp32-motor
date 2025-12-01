@@ -6,7 +6,8 @@ SmartMotorDevice::SmartMotorDevice()
       currentSensor(ACS_PIN),
       led(LED_PIN, false),
       currentLed(CURRENT_LED_PIN, false),
-      lastRead(0) {
+      lastRead(0),
+      lastSend(0) {
 }
 
 void SmartMotorDevice::setup() {
@@ -18,6 +19,7 @@ void SmartMotorDevice::setup() {
     Serial.println("LED I anodo -> GPIO 25 (catodo a GND via 1k)");
     Serial.println();
 
+    edgeClient.connectWiFi();
     tempSensor.begin();
     currentSensor.begin();
     led.setState(false);
@@ -35,8 +37,8 @@ void SmartMotorDevice::update() {
     currentSensor.read();
 
     const float temperature = tempSensor.getTemperature();
-    const float currentmA = currentSensor.getCurrentDC();
-    const float rawCurrentA = currentmA / 1000.0f;
+    const float rawCurrentmA = currentSensor.getCurrentDC();
+    const float rawCurrentA = rawCurrentmA / 1000.0f;
 
     if (isnan(temperature)) {
         Serial.println("Error leyendo LM35, reintentando...");
@@ -48,15 +50,22 @@ void SmartMotorDevice::update() {
     const bool hot = temperature > TEMP_THRESHOLD;
     led.setState(hot);
 
-    // Filtro de ruido para el ACS712: considera cero si es menor a 150 mA.
-    const float CURRENT_NOISE_A = 0.15f;
+    // Filtro de ruido para el ACS712: considera cero si es menor a ~300 mA.
+    const float CURRENT_NOISE_A = 0.30f;
     float currentA = rawCurrentA;
-    if (fabs(rawCurrentA) < CURRENT_NOISE_A) {
+    if (fabs(currentA) < CURRENT_NOISE_A) {
         currentA = 0.0f;
     }
+    const float currentmA = currentA * 1000.0f;
 
     const bool highCurrent = fabs(currentA) > CURRENT_THRESHOLD_A;
     currentLed.setState(highCurrent);
+
+    // Envio de telemetria cada SEND_INTERVAL si hay WiFi.
+    if (millis() - lastSend >= SEND_INTERVAL) {
+        lastSend = millis();
+        edgeClient.sendTelemetry(temperature, currentA);
+    }
 
     Serial.printf("Temp: %.1f C | Corriente: %.2f mA (%.3f A) | LED T: %s | LED I: %s\n",
                   temperature, currentmA, currentA,
@@ -87,4 +96,3 @@ Led& SmartMotorDevice::getLed() {
 Led& SmartMotorDevice::getCurrentLed() {
     return currentLed;
 }
-

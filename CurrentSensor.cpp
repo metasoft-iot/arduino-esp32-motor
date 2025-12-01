@@ -18,7 +18,14 @@ void CurrentSensor::begin() {
 }
 
 void CurrentSensor::read() {
-    currentDC = acs.mA_DC();
+    // Promedia varias lecturas para suavizar ruido y picos breves.
+    const int samples = 10;
+    float acc = 0.0f;
+    for (int i = 0; i < samples; ++i) {
+        acc += acs.mA_DC();
+        delayMicroseconds(200);
+    }
+    currentDC = acc / samples;
 }
 
 int CurrentSensor::readSampled() {
