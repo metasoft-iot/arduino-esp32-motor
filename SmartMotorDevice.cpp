@@ -19,7 +19,9 @@ void SmartMotorDevice::setup() {
     Serial.println("LED I anodo -> GPIO 25 (catodo a GND via 1k)");
     Serial.println();
 
-    edgeClient.connectWiFi();
+    if (!edgeClient.connectWiFi()) {
+        Serial.println("⚠ WiFi no disponible, se intentara enviar cuando haya conexion.");
+    }
     tempSensor.begin();
     currentSensor.begin();
     led.setState(false);
@@ -41,7 +43,7 @@ void SmartMotorDevice::update() {
     const float rawCurrentA = rawCurrentmA / 1000.0f;
 
     if (isnan(temperature)) {
-        Serial.println("Error leyendo LM35, reintentando...");
+        Serial.println("Error/ruido leyendo LM35 (fuera de rango), reintentando...");
         led.setState(false);
         currentLed.setState(false);
         return;
@@ -64,6 +66,7 @@ void SmartMotorDevice::update() {
     // Envio de telemetria cada SEND_INTERVAL si hay WiFi.
     if (millis() - lastSend >= SEND_INTERVAL) {
         lastSend = millis();
+        Serial.println("Intentando enviar telemetria al Edge...");
         edgeClient.sendTelemetry(temperature, currentA);
     }
 

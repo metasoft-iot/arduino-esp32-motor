@@ -47,12 +47,29 @@ bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
         macAddress = WiFi.macAddress();
     }
 
-    // Create JSON payload
+    // Create JSON payload according to Edge API schema.
     JsonDocument doc;
-    doc["sensor_location"] = "MOTOR";
-    doc["device_mac"] = macAddress;
-    doc["motor_temperature_celsius"] = temperature;
-    doc["motor_current_amp"] = currentA;
+    doc["vehicleId"] = nullptr;
+    doc["driverId"] = nullptr;
+    doc["macAddress"] = macAddress;
+    doc["type"] = "MOTOR";
+    doc["severity"] = "INFO";
+    doc["timestamp"] = nullptr; // Let backend timestamp if omitted/null
+    doc["speed"] = nullptr;
+    doc["latitude"] = nullptr;
+    doc["longitude"] = nullptr;
+    doc["odometer"] = nullptr;
+    doc["dtcCode"] = nullptr;
+    doc["dtcStandard"] = nullptr;
+    doc["cabinGasType"] = nullptr;
+    doc["cabinGasConcentration"] = nullptr;
+    doc["accelerationLateral"] = nullptr;
+    doc["accelerationLongitudinal"] = nullptr;
+    doc["accelerationVertical"] = nullptr;
+    doc["engineTemperature"] = temperature;
+    doc["cabinTemperature"] = nullptr;
+    doc["cabinHumidity"] = nullptr;
+    doc["electricalCurrent"] = currentA;
 
     // Timestamp (ISO 8601 format approximation)
     // Note: ESP32 doesn't have RTC, so we can't get real time without NTP

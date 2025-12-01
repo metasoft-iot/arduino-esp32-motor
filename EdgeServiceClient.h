@@ -50,9 +50,10 @@ public:
     bool connectWiFi();
 
     /**
-     * @brief Send telemetry data to Edge Service (only temperature and current).
-     * @param temperature Motor temperature in Celsius (LM35).
-     * @param currentA Motor current in Amperes (ACS712).
+     * @brief Send telemetry data to Edge Service (engineTemperature + electricalCurrent).
+     *        Other fields are sent as null as per the Edge API schema.
+     * @param temperature Motor temperature in Celsius (LM35) -> engineTemperature.
+     * @param currentA Motor current in Amperes (ACS712) -> electricalCurrent.
      * @return true if data sent successfully.
      */
     bool sendTelemetry(float temperature, float currentA);

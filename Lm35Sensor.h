@@ -7,6 +7,7 @@
 class Lm35Sensor : public Sensor {
 private:
     float temperatureC;
+    float lastValidC;
 
 public:
     explicit Lm35Sensor(uint8_t pin, EventHandler* eventHandler = nullptr);

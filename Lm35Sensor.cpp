@@ -1,7 +1,7 @@
 #include "Lm35Sensor.h"
 
 Lm35Sensor::Lm35Sensor(uint8_t pin, EventHandler* eventHandler)
-    : Sensor(pin, eventHandler), temperatureC(NAN) {
+    : Sensor(pin, eventHandler), temperatureC(NAN), lastValidC(NAN) {
 }
 
 void Lm35Sensor::begin() {
@@ -25,11 +25,32 @@ void Lm35Sensor::read() {
         delayMicroseconds(200);
     }
     const float mV = accmV / static_cast<float>(samples);
-    temperatureC = mV / 10.0f; // 10 mV por °C
+    float measuredC = mV / 10.0f; // 10 mV por °C
 #else
     const int raw = analogRead(pin);
-    temperatureC = (raw * (5.0f / 1023.0f)) / 0.01f; // 10 mV/°C asumiendo 5V ref
+    float measuredC = (raw * (5.0f / 1023.0f)) / 0.01f; // 10 mV/°C asumiendo 5V ref
 #endif
+
+    // Descarta lecturas fuera de rango físico razonable del LM35.
+    if (measuredC < -10.0f || measuredC > 150.0f) {
+        temperatureC = NAN;
+        return;
+    }
+
+    // Filtro: limita saltos bruscos y aplica suavizado exponencial.
+    const float MAX_JUMP_C = 15.0f; // ignora saltos mayores en una sola lectura
+    const float ALPHA = 0.25f;      // suavizado exponencial
+
+    if (!isnan(lastValidC) && fabs(measuredC - lastValidC) > MAX_JUMP_C) {
+        measuredC = lastValidC;
+    }
+
+    if (isnan(lastValidC)) {
+        temperatureC = measuredC;
+    } else {
+        temperatureC = lastValidC + ALPHA * (measuredC - lastValidC);
+    }
+    lastValidC = temperatureC;
 }
 
 float Lm35Sensor::getTemperature() const {
