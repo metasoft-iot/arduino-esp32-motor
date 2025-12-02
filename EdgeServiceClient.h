@@ -24,7 +24,7 @@ private:
     const char* wifiPassword = "larry2798";
 
     /// Edge service endpoint for telemetry.
-    String edgeServiceUrl = "https://169d7dabad21.ngrok-free.app/api/v1/telemetry/data-records";
+    String edgeServiceUrl = "https://edge.joyeria-sharvel.com/api/v1/telemetry/data-records";
 
     const char* apiKey = "share_api_key"; ///< API key required by the Edge Service.
 
