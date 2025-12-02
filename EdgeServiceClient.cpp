@@ -1,9 +1,16 @@
 #include "EdgeServiceClient.h"
 
+/**
+ * @file EdgeServiceClient.cpp
+ * @brief HTTP client implementation for the Edge Service.
+ */
 EdgeServiceClient::EdgeServiceClient() {
-    // Constructor - nothing to initialize
 }
 
+/**
+ * @brief Connects to WiFi using the configured credentials.
+ * @return true on successful connection.
+ */
 bool EdgeServiceClient::connectWiFi() {
     Serial.println("Connecting to WiFi...");
     Serial.print("SSID: ");
@@ -23,7 +30,7 @@ bool EdgeServiceClient::connectWiFi() {
         Serial.println("\n✓ WiFi Connected!");
         Serial.print("IP Address: ");
         Serial.println(WiFi.localIP());
-        macAddress = WiFi.macAddress(); // cache for telemetry payloads
+        macAddress = WiFi.macAddress();
         Serial.print("MAC Address: ");
         Serial.println(macAddress);
         return true;
@@ -33,10 +40,20 @@ bool EdgeServiceClient::connectWiFi() {
     }
 }
 
+/**
+ * @brief Checks WiFi connection status.
+ * @return true when `WiFi.status()` is `WL_CONNECTED`.
+ */
 bool EdgeServiceClient::isConnected() {
     return WiFi.status() == WL_CONNECTED;
 }
 
+/**
+ * @brief Sends temperature and current telemetry to the Edge service.
+ * @param temperature Motor temperature in °C.
+ * @param currentA Motor current in amperes.
+ * @return true if the HTTP request succeeded.
+ */
 bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
     if (!isConnected()) {
         Serial.println("✗ WiFi not connected. Cannot send telemetry.");
@@ -47,14 +64,13 @@ bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
         macAddress = WiFi.macAddress();
     }
 
-    // Create JSON payload according to Edge API schema.
     JsonDocument doc;
     doc["vehicleId"] = nullptr;
     doc["driverId"] = nullptr;
     doc["macAddress"] = macAddress;
     doc["type"] = "MOTOR";
     doc["severity"] = "INFO";
-    doc["timestamp"] = nullptr; // Let backend timestamp if omitted/null
+    doc["timestamp"] = nullptr;
     doc["speed"] = nullptr;
     doc["latitude"] = nullptr;
     doc["longitude"] = nullptr;
@@ -70,13 +86,6 @@ bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
     doc["cabinTemperature"] = nullptr;
     doc["cabinHumidity"] = nullptr;
     doc["electricalCurrent"] = currentA;
-
-    // Timestamp (ISO 8601 format approximation)
-    // Note: ESP32 doesn't have RTC, so we can't get real time without NTP
-    // Edge service will use server time if timestamp is missing
-    // For now, we'll omit timestamp and let server handle it
-
-    // Serialize JSON to string
     String jsonPayload;
     serializeJson(doc, jsonPayload);
 
@@ -86,25 +95,20 @@ bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
     Serial.print("Payload: ");
     Serial.println(jsonPayload);
 
-    // Start HTTP connection
     httpClient.begin(edgeServiceUrl);
 
-    // Set headers
     httpClient.addHeader("Content-Type", "application/json");
     httpClient.addHeader("X-API-Key", apiKey);
     httpClient.addHeader("X-Device-Mac", macAddress);
 
-    // Send POST request
     int httpResponseCode = httpClient.POST(jsonPayload);
 
-    // Check response (accept both 200 OK and 201 Created)
     if (httpResponseCode == 200 || httpResponseCode == 201) {
         String response = httpClient.getString();
         Serial.println("✓ Telemetry sent successfully!");
         Serial.print("Response: ");
         Serial.println(response);
 
-        // Parse response to show details (only works with Edge Service, not Beeceptor)
         JsonDocument responseDoc;
         DeserializationError error = deserializeJson(responseDoc, response);
 

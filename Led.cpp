@@ -47,7 +47,7 @@ void Led::handle(Command command) {
         state = false;
         digitalWrite(pin, state);
     }
-    Actuator::handle(command); // Propagate to handler if set
+    Actuator::handle(command);
 }
 
 bool Led::getState() const {

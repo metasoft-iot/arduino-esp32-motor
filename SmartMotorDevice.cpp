@@ -1,6 +1,10 @@
 #include "SmartMotorDevice.h"
 #include <Arduino.h>
 
+/**
+ * @file SmartMotorDevice.cpp
+ * @brief Motor monitoring device implementation.
+ */
 SmartMotorDevice::SmartMotorDevice()
     : tempSensor(LM35_PIN),
       currentSensor(ACS_PIN),
@@ -10,6 +14,9 @@ SmartMotorDevice::SmartMotorDevice()
       lastSend(0) {
 }
 
+/**
+ * @brief Configures hardware, sensors, and WiFi connection.
+ */
 void SmartMotorDevice::setup() {
     Serial.println();
     Serial.println("=== ESP32: LM35 + ACS712 ===");
@@ -28,6 +35,9 @@ void SmartMotorDevice::setup() {
     currentLed.setState(false);
 }
 
+/**
+ * @brief Reads sensors, applies thresholds, updates LEDs, and sends telemetry.
+ */
 void SmartMotorDevice::update() {
     const unsigned long now = millis();
     if (now - lastRead < READ_INTERVAL) {
@@ -52,7 +62,6 @@ void SmartMotorDevice::update() {
     const bool hot = temperature > TEMP_THRESHOLD;
     led.setState(hot);
 
-    // Filtro de ruido para el ACS712: considera cero si es menor a ~300 mA.
     const float CURRENT_NOISE_A = 0.30f;
     float currentA = rawCurrentA;
     if (fabs(currentA) < CURRENT_NOISE_A) {
@@ -63,7 +72,6 @@ void SmartMotorDevice::update() {
     const bool highCurrent = fabs(currentA) > CURRENT_THRESHOLD_A;
     currentLed.setState(highCurrent);
 
-    // Envio de telemetria cada SEND_INTERVAL si hay WiFi.
     if (millis() - lastSend >= SEND_INTERVAL) {
         lastSend = millis();
         Serial.println("Intentando enviar telemetria al Edge...");
@@ -76,26 +84,43 @@ void SmartMotorDevice::update() {
                   highCurrent ? "ENCENDIDO" : "APAGADO");
 }
 
+/**
+ * @brief Event handling (unused for this device).
+ */
 void SmartMotorDevice::on(Event) {
-    // No event-driven logic needed for this simple device.
 }
 
+/**
+ * @brief Delegates received commands to the main LED.
+ */
 void SmartMotorDevice::handle(Command command) {
     led.handle(command);
 }
 
+/**
+ * @brief Returns the internal temperature sensor.
+ */
 Lm35Sensor& SmartMotorDevice::getTemperatureSensor() {
     return tempSensor;
 }
 
+/**
+ * @brief Returns the internal current sensor.
+ */
 CurrentSensor& SmartMotorDevice::getCurrentSensor() {
     return currentSensor;
 }
 
+/**
+ * @brief Returns the temperature indicator LED.
+ */
 Led& SmartMotorDevice::getLed() {
     return led;
 }
 
+/**
+ * @brief Returns the current indicator LED.
+ */
 Led& SmartMotorDevice::getCurrentLed() {
     return currentLed;
 }

@@ -7,6 +7,10 @@
 #include <ArduinoJson.h>
 
 /**
+ * @file EdgeServiceClient.h
+ * @brief HTTP client for sending telemetry to the Edge service.
+ */
+/**
  * @brief Client for sending telemetry data to SafeCar Edge Service
  *
  * Handles WiFi connection and HTTP POST requests to the Edge Service.
@@ -14,33 +18,24 @@
  */
 class EdgeServiceClient {
 private:
-    // WiFi Configuration
-    // WOKWI (Active - for simulation testing)
-    //const char* wifiSsid = "Wokwi-GUEST";
-    //const char* wifiPassword = "";
-
-    // REAL HARDWARE (Commented - uncomment for real ESP32)
+    /// WiFi SSID used for connectivity.
     const char* wifiSsid = "Iphone Sharvel";
+    /// WiFi password associated with the SSID.
     const char* wifiPassword = "larry2798";
 
-    // Edge Service Configuration
-    // WOKWI (Active - replace with your computer's local IP)
-    // To find your IP:
-    //   - Windows: ipconfig
-    //   - Mac/Linux: ifconfig or ip addr
-    //String edgeServiceUrl = "https://truculently-prodivorce-dia.ngrok-free.dev/api/v1/telemetry/data-records";
-
-    // REAL HARDWARE (Commented - use this for real ESP32 on same network)
+    /// Edge service endpoint for telemetry.
     String edgeServiceUrl = "https://169d7dabad21.ngrok-free.app/api/v1/telemetry/data-records";
 
-    const char* apiKey = "share_api_key";
+    const char* apiKey = "share_api_key"; ///< API key required by the Edge Service.
 
-    // Cached MAC address for telemetry
-    String macAddress;
+    String macAddress; ///< Cached MAC used across payloads.
 
-    HTTPClient httpClient;
+    HTTPClient httpClient; ///< HTTP client reused for each send.
 
 public:
+    /**
+     * @brief Builds the service client.
+     */
     EdgeServiceClient();
 
     /**

@@ -7,40 +7,79 @@
 #include "Led.h"
 #include "EdgeServiceClient.h"
 
+/**
+ * @file SmartMotorDevice.h
+ * @brief Declares the smart device for motor monitoring.
+ *
+ * Combines temperature and current sensors, indicator LEDs, and a telemetry
+ * client to send data to the Edge service.
+ */
 class SmartMotorDevice : public Device {
 private:
-    Lm35Sensor tempSensor;
-    CurrentSensor currentSensor;
-    Led led;
-    Led currentLed;
-    unsigned long lastRead;
-    unsigned long lastSend;
-    EdgeServiceClient edgeClient;
+    Lm35Sensor tempSensor;          ///< LM35 temperature sensor.
+    CurrentSensor currentSensor;    ///< ACS712 current sensor.
+    Led led;                        ///< Temperature indicator LED.
+    Led currentLed;                 ///< Current indicator LED.
+    unsigned long lastRead;         ///< Timestamp of last reading.
+    unsigned long lastSend;         ///< Timestamp of last send.
+    EdgeServiceClient edgeClient;   ///< HTTP client for telemetry.
 
 public:
-    // Constants for pins
-    static const int LM35_PIN = 35; // ADC1
-    static const int ACS_PIN = 34;
-    static const int LED_PIN = 26;
-    static const int CURRENT_LED_PIN = 25;
-    static constexpr float TEMP_THRESHOLD = 25.0f;
-    static constexpr float CURRENT_THRESHOLD_A = 1.0f; // 1 A
-    static const unsigned long READ_INTERVAL = 2000;  // ms
-    static const unsigned long SEND_INTERVAL = 10000; // ms
+    /// Pin constants.
+    static const int LM35_PIN = 35; ///< ADC1 temperature input.
+    static const int ACS_PIN = 34; ///< ACS712 analog input.
+    static const int LED_PIN = 26; ///< Temperature LED pin.
+    static const int CURRENT_LED_PIN = 25; ///< Current LED pin.
+    static constexpr float TEMP_THRESHOLD = 25.0f; ///< Temperature threshold in °C.
+    static constexpr float CURRENT_THRESHOLD_A = 1.0f; ///< Current threshold in amperes.
+    static const unsigned long READ_INTERVAL = 2000;  ///< Read interval in milliseconds.
+    static const unsigned long SEND_INTERVAL = 10000; ///< Telemetry send interval in milliseconds.
 
+    /**
+     * @brief Builds the SmartMotor device with internal components.
+     */
     SmartMotorDevice();
 
+    /**
+     * @brief Initializes peripherals, sensors, and connectivity.
+     */
     void setup();
-    void update(); // Main loop logic
 
-    // Device interface implementation
+    /**
+     * @brief Runs the main loop: readings, alerts, and telemetry.
+     */
+    void update();
+
+    /**
+     * @brief Handles incoming events (unused in this implementation).
+     * @param event Event to process.
+     */
     void on(Event event) override;
+
+    /**
+     * @brief Processes commands directed to the device (routes to main LED).
+     * @param command Command received.
+     */
     void handle(Command command) override;
 
-    // Accessors
+    /**
+     * @brief Accessor to the temperature sensor.
+     */
     Lm35Sensor& getTemperatureSensor();
+
+    /**
+     * @brief Accessor to the current sensor.
+     */
     CurrentSensor& getCurrentSensor();
+
+    /**
+     * @brief Accessor to the temperature LED.
+     */
     Led& getLed();
+
+    /**
+     * @brief Accessor to the current LED.
+     */
     Led& getCurrentLed();
 };
 

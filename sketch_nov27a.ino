@@ -1,22 +1,27 @@
 /**
  * @file sketch.ino
- * @brief Punto de entrada principal.
+ * @brief Main entry point.
  *
- * Mantiene la logica en el dispositivo SmartMotorDevice siguiendo
- * la arquitectura del framework.
+ * Keeps logic inside the SmartMotorDevice following the framework architecture.
  */
 
 #include "ModestIoT.h"
 #include "SmartMotorDevice.h"
 
-SmartMotorDevice device; ///< Instancia principal del dispositivo.
+SmartMotorDevice device; ///< Main device instance.
 
+/**
+ * @brief Initializes serial and device components.
+ */
 void setup() {
     Serial.begin(115200);
     device.setup();
 }
 
+/**
+ * @brief Main loop delegating to the device.
+ */
 void loop() {
     device.update();
-    delay(10); // Pequeno respiro para el watchdog
+    delay(10);
 }

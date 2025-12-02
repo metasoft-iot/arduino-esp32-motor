@@ -1,9 +1,16 @@
 #include "Lm35Sensor.h"
 
+/**
+ * @file Lm35Sensor.cpp
+ * @brief LM35 sensor implementation.
+ */
 Lm35Sensor::Lm35Sensor(uint8_t pin, EventHandler* eventHandler)
     : Sensor(pin, eventHandler), temperatureC(NAN), lastValidC(NAN) {
 }
 
+/**
+ * @brief Configures ADC resolution and attenuation when applicable.
+ */
 void Lm35Sensor::begin() {
 #if defined(ESP32)
     analogReadResolution(12);
@@ -15,9 +22,11 @@ void Lm35Sensor::begin() {
 #endif
 }
 
+/**
+ * @brief Reads and filters the temperature from the LM35.
+ */
 void Lm35Sensor::read() {
 #if defined(ESP32)
-    // Promedia varias lecturas para reducir ruido del ADC.
     const int samples = 8;
     long accmV = 0;
     for (int i = 0; i < samples; ++i) {
@@ -25,21 +34,19 @@ void Lm35Sensor::read() {
         delayMicroseconds(200);
     }
     const float mV = accmV / static_cast<float>(samples);
-    float measuredC = mV / 10.0f; // 10 mV por °C
+    float measuredC = mV / 10.0f;
 #else
     const int raw = analogRead(pin);
-    float measuredC = (raw * (5.0f / 1023.0f)) / 0.01f; // 10 mV/°C asumiendo 5V ref
+    float measuredC = (raw * (5.0f / 1023.0f)) / 0.01f;
 #endif
 
-    // Descarta lecturas fuera de rango físico razonable del LM35.
     if (measuredC < -10.0f || measuredC > 150.0f) {
         temperatureC = NAN;
         return;
     }
 
-    // Filtro: limita saltos bruscos y aplica suavizado exponencial.
-    const float MAX_JUMP_C = 15.0f; // ignora saltos mayores en una sola lectura
-    const float ALPHA = 0.25f;      // suavizado exponencial
+    const float MAX_JUMP_C = 15.0f;
+    const float ALPHA = 0.25f;
 
     if (!isnan(lastValidC) && fabs(measuredC - lastValidC) > MAX_JUMP_C) {
         measuredC = lastValidC;
@@ -53,6 +60,9 @@ void Lm35Sensor::read() {
     lastValidC = temperatureC;
 }
 
+/**
+ * @brief Returns the last computed temperature.
+ */
 float Lm35Sensor::getTemperature() const {
     return temperatureC;
 }
