@@ -33,6 +33,7 @@
 #include "Actuator.h"
 #include "Led.h"
 #include "Lm35Sensor.h"
+#include "GpsSensor.h"
 #include "Device.h"
 
 #endif // MODEST_IOT_H

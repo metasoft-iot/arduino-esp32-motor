@@ -8,6 +8,7 @@
 SmartMotorDevice::SmartMotorDevice()
     : tempSensor(LM35_PIN),
       currentSensor(ACS_PIN),
+      gps(GPS_RX_PIN, GPS_TX_PIN, Serial2),
       led(LED_PIN, false),
       currentLed(CURRENT_LED_PIN, false),
       lastRead(0),
@@ -24,6 +25,7 @@ void SmartMotorDevice::setup() {
     Serial.println("ACS712 OUT  -> GPIO 34 (ADC1)");
     Serial.println("LED T anodo -> GPIO 26 (catodo a GND via 1k)");
     Serial.println("LED I anodo -> GPIO 25 (catodo a GND via 1k)");
+    Serial.println("GPS NEO-6M  -> RX2=GPIO16 (GPS TX), TX2=GPIO17 (GPS RX)");
     Serial.println();
 
     if (!edgeClient.connectWiFi()) {
@@ -31,6 +33,7 @@ void SmartMotorDevice::setup() {
     }
     tempSensor.begin();
     currentSensor.begin();
+    gps.begin();
     led.setState(false);
     currentLed.setState(false);
 }
@@ -40,6 +43,10 @@ void SmartMotorDevice::setup() {
  */
 void SmartMotorDevice::update() {
     const unsigned long now = millis();
+
+    // Poll GPS every loop to keep the NMEA parser fed.
+    gps.poll();
+
     if (now - lastRead < READ_INTERVAL) {
         return;
     }
@@ -51,6 +58,9 @@ void SmartMotorDevice::update() {
     const float temperature = tempSensor.getTemperature();
     const float rawCurrentmA = currentSensor.getCurrentDC();
     const float rawCurrentA = rawCurrentmA / 1000.0f;
+    const bool gpsFix = gps.hasLocationFix();
+    const double latitude = gps.getLatitude();
+    const double longitude = gps.getLongitude();
 
     if (isnan(temperature)) {
         Serial.println("Error/ruido leyendo LM35 (fuera de rango), reintentando...");
@@ -75,13 +85,19 @@ void SmartMotorDevice::update() {
     if (millis() - lastSend >= SEND_INTERVAL) {
         lastSend = millis();
         Serial.println("Intentando enviar telemetria al Edge...");
-        edgeClient.sendTelemetry(temperature, currentA);
+        edgeClient.sendTelemetry(temperature, currentA, gpsFix, latitude, longitude);
     }
 
-    Serial.printf("Temp: %.1f C | Corriente: %.2f mA (%.3f A) | LED T: %s | LED I: %s\n",
+    Serial.printf("Temp: %.1f C | Corriente: %.2f mA (%.3f A) | LED T: %s | LED I: %s | GPS: %s",
                   temperature, currentmA, currentA,
                   hot ? "ENCENDIDO" : "APAGADO",
-                  highCurrent ? "ENCENDIDO" : "APAGADO");
+                  highCurrent ? "ENCENDIDO" : "APAGADO",
+                  gpsFix ? "OK" : "SIN FIX");
+
+    if (gpsFix) {
+        Serial.printf(" | Lat: %.6f | Lon: %.6f", latitude, longitude);
+    }
+    Serial.println();
 }
 
 /**
@@ -123,4 +139,11 @@ Led& SmartMotorDevice::getLed() {
  */
 Led& SmartMotorDevice::getCurrentLed() {
     return currentLed;
+}
+
+/**
+ * @brief Returns the GPS sensor.
+ */
+GpsSensor& SmartMotorDevice::getGpsSensor() {
+    return gps;
 }

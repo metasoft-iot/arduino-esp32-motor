@@ -54,7 +54,7 @@ bool EdgeServiceClient::isConnected() {
  * @param currentA Motor current in amperes.
  * @return true if the HTTP request succeeded.
  */
-bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
+bool EdgeServiceClient::sendTelemetry(float temperature, float currentA, bool hasFix, double latitude, double longitude) {
     if (!isConnected()) {
         Serial.println("✗ WiFi not connected. Cannot send telemetry.");
         return false;
@@ -72,8 +72,8 @@ bool EdgeServiceClient::sendTelemetry(float temperature, float currentA) {
     doc["severity"] = "INFO";
     doc["timestamp"] = nullptr;
     doc["speed"] = nullptr;
-    doc["latitude"] = nullptr;
-    doc["longitude"] = nullptr;
+    doc["latitude"] = hasFix ? latitude : nullptr;
+    doc["longitude"] = hasFix ? longitude : nullptr;
     doc["odometer"] = nullptr;
     doc["dtcCode"] = nullptr;
     doc["dtcStandard"] = nullptr;

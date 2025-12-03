@@ -49,9 +49,12 @@ public:
      *        Other fields are sent as null as per the Edge API schema.
      * @param temperature Motor temperature in Celsius (LM35) -> engineTemperature.
      * @param currentA Motor current in Amperes (ACS712) -> electricalCurrent.
+     * @param hasFix Whether a GPS fix is available.
+     * @param latitude Current latitude in degrees (if hasFix).
+     * @param longitude Current longitude in degrees (if hasFix).
      * @return true if data sent successfully.
      */
-    bool sendTelemetry(float temperature, float currentA);
+    bool sendTelemetry(float temperature, float currentA, bool hasFix, double latitude, double longitude);
 
     /**
      * @brief Check if WiFi is connected
